@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Trailer Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#121622;--panel2:#171d2b;--line:#273044;--muted:#98a3b8;--text:#f5f7fb;--accent:#a78bfa;--accent2:#6d5ce8;--good:#51d6a2;--warn:#f5bd62}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#29204a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,Arial}
+.shell{max-width:1180px;margin:auto;padding:30px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:34px}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#c4b5fd,#6d5ce8);display:grid;place-items:center;color:#100d20;font-size:22px;font-weight:900}.brand b{font-size:17px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:12px}.private{border:1px solid #315847;color:#8ce5bb;background:#10251e;padding:7px 11px;border-radius:30px;font-size:12px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:0 0 10px;letter-spacing:-1.3px}.grad{background:linear-gradient(90deg,#fff,#c4b5fd);color:transparent;background-clip:text}.sub{color:var(--muted);max-width:700px;margin:0 0 25px}.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:18px}.card{background:linear-gradient(180deg,#151a28,#101521);border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:0 16px 50px #0003}.card h2{font-size:16px;margin:0 0 5px}.hint{font-size:12px;color:var(--muted);margin:0 0 17px}.drop{border:1.5px dashed #505078;border-radius:15px;background:#17172a;padding:30px 18px;text-align:center;cursor:pointer;transition:.2s}.drop:hover,.drop.drag{border-color:var(--accent);background:#201d38}.uploadicon{font-size:30px;margin-bottom:8px}.drop strong{display:block;font-size:15px}.drop span{display:block;color:var(--muted);font-size:12px;margin-top:5px}.btn{border:0;border-radius:10px;background:linear-gradient(135deg,#b9a4ff,#8068ed);color:#130e27;font-weight:750;padding:11px 16px;cursor:pointer}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.secondary{background:#252c3d;color:#e9eaf3;border:1px solid #39435a}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:15px}input[type=file]{display:none}.filemeta{display:none;margin-top:14px;padding:13px;background:#0c111b;border:1px solid var(--line);border-radius:12px}.filemeta strong{display:block;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.progress{height:6px;background:#272e40;border-radius:10px;overflow:hidden;margin-top:10px}.progress i{display:block;width:0;height:100%;background:var(--accent);transition:width .2s}.settings{display:grid;gap:13px}.setting{padding:13px;border:1px solid var(--line);border-radius:12px;background:#0f1420}.setting label{font-size:13px;font-weight:650;display:flex;justify-content:space-between;gap:10px}.setting p{font-size:11px;color:var(--muted);margin:4px 0 0}.toggle{accent-color:#a78bfa;width:17px;height:17px}.pill{font-size:10px;padding:3px 7px;border-radius:20px;background:#292342;color:#c9bcff}.notice{margin-top:18px;border:1px solid #5b4726;background:#241d12;color:#f0ce92;border-radius:12px;padding:12px 14px;font-size:12px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}.step{border:1px solid var(--line);border-radius:12px;padding:13px;background:#101521}.step b{display:block;font-size:12px;margin:5px 0}.step span{color:var(--muted);font-size:11px}.num{width:23px;height:23px;border-radius:7px;background:#292342;color:#c9bcff;display:grid;place-items:center;font-size:11px}.status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}.footer{margin-top:25px;color:#778197;font-size:11px;text-align:center}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}.shell{padding:20px 14px}.card{padding:17px}}
+</style>
+</head>
+<body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">▶</div><div><b>AI TRAILER STUDIO</b><small>Private long-video trailer workspace</small></div></div><div class="private">● Personal workspace</div></header>
+<h1>Turn long videos into <span class="grad">cinematic trailers.</span></h1>
+<p class="sub">Upload a source video, let the planned AI workflow find the strongest moments, and shape them into a trailer with relevant Telugu meme inserts and action-only suspense beats.</p>
+<div class="grid">
+<section class="card"><h2>01 · Add your source video</h2><p class="hint">Choose a video stored on this device. The current starter checks the file and previews it locally.</p>
+<div class="drop" id="drop"><div class="uploadicon">⇧</div><strong>Drag and drop your long video here</strong><span>MP4, MOV, WEBM · Maximum target size: 5GB</span><div class="row"><button class="btn" id="browse">Choose video</button><span class="muted">Your file is not uploaded anywhere in this starter.</span></div></div>
+<input id="file" type="file" accept="video/*"><div class="filemeta" id="meta"><strong id="filename"></strong><div class="muted" id="filesize"></div><div class="progress"><i id="bar"></i></div><div class="status" id="status">Ready for the next development stage.</div></div>
+<div class="notice"><b>5GB implementation note:</b> This page can select and preview a large local file, but it does not yet upload, analyse or render a 5GB video. That requires a resumable processing backend; a static GitHub Pages site alone cannot provide the full AI editing engine.</div>
+</section>
+<aside class="card"><h2>02 · Trailer direction</h2><p class="hint">These are the default creative rules for the project.</p><div class="settings">
+<div class="setting"><label>Trailer duration <span class="pill">AI decides</span></label><p>Choose length from the strongest moments and original video context.</p></div>
+<div class="setting"><label>Background music <span class="pill">OFF by default</span></label><p>Do not add music unless explicitly enabled later.</p></div>
+<div class="setting"><label>Telugu memes <span class="pill">Context-aware</span></label><p>Search for relevant reusable/licensed meme clips; never insert random memes.</p></div>
+<div class="setting"><label>Suspense sequences <span class="pill">Action only</span></label><p>Use visual actions, reactions, close-ups and pauses; no added dialogue.</p></div>
+<div class="setting"><label>Editing style <span class="pill">Cinematic</span></label><p>Presenter cutaways, relevant inserts, punch-in zooms, motion blur and dramatic transitions.</p></div>
+<div class="setting"><label>Original audio <span class="pill">Preserve selectively</span></label><p>Keep useful source speech and natural sound where it supports the edit.</p></div>
+</div></aside>
+</div>
+<section class="card" style="margin-top:18px"><h2>03 · Planned AI workflow</h2><p class="hint">The next development stages will connect these steps to real processing services.</p><div class="steps">
+<div class="step"><div class="num">1</div><b>Analyse full video</b><span>Speech, scenes, actions and visual changes.</span></div>
+<div class="step"><div class="num">2</div><b>Rank key moments</b><span>Find hooks, reactions, reveals and highlights.</span></div>
+<div class="step"><div class="num">3</div><b>Build trailer</b><span>Arrange cuts, suspense beats and suitable meme inserts.</span></div>
+<div class="step"><div class="num">4</div><b>Preview & export</b><span>Review the edit and render the final MP4.</span></div>
+</div><p class="status" id="appstatus">Starter interface ready. AI analysis and export are not connected yet.</p></section>
+<div class="footer">Private AI Trailer Maker · Local file selection only · No automatic upload or publishing</div>
+</main>
+<script>
+const input=document.getElementById('file'),drop=document.getElementById('drop'),meta=document.getElementById('meta');
+document.getElementById('browse').addEventListener('click',()=>input.click());
+drop.addEventListener('click',e=>{if(e.target.id!=='browse')input.click()});
+['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length)showFile(e.dataTransfer.files[0])});
+input.addEventListener('change',()=>{if(input.files.length)showFile(input.files[0])});
+function showFile(f){const max=5*1024*1024*1024;meta.style.display='block';document.getElementById('filename').textContent=f.name;document.getElementById('filesize').textContent=(f.size/1024/1024/1024).toFixed(2)+' GB · '+f.type;
+const bar=document.getElementById('bar'),status=document.getElementById('status');if(!f.type.startsWith('video/')){status.textContent='Please choose a supported video file.';bar.style.width='0';return}if(f.size>max){status.textContent='This file exceeds the 5GB target. Choose a smaller file.';bar.style.width='0';return}bar.style.width='100%';status.textContent='File selected locally. No upload or AI processing has started.';document.getElementById('appstatus').textContent='Selected: '+f.name+' · Waiting for the processing engine to be implemented.'}
+</script></body></html>
