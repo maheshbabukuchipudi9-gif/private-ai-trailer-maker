@@ -128,22 +128,43 @@ $('analyseMemeDialogue').addEventListener('click',async()=>{
  if(!currentFile||!Number.isFinite(player.duration))return;
  const btn=$('analyseMemeDialogue'),status=$('memeAiStatus'),progress=$('memeAiProgress'),wasPaused=player.paused,oldTime=player.currentTime,oldVolume=player.volume,oldMuted=player.muted;
  btn.disabled=true;$('memeTranscript').innerHTML='';$('memeSuggestions').innerHTML='';progress.style.width='0%';
- let recorder=null,stream=null,audioContext=null,playTimer=null;
+ let audioContext=null,sourceNode=null,processor=null,playTimer=null,captured=[],captureError=null;
  try{
   status.textContent='Loading local Telugu-capable Whisper model. First download may take several minutes…';
   if(!whisperImportPromise)whisperImportPromise=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
   const lib=await whisperImportPromise;
   if(!localWhisperPipeline){localWhisperPipeline=await lib.pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{dtype:'q8',progress_callback:p=>{if(p.status==='progress'&&p.total)status.textContent='Downloading speech model: '+Math.round(p.progress||0)+'%';}})}
-  status.textContent='Preparing local audio capture…';
-  const capture=player.captureStream||player.mozCaptureStream;if(!capture)throw new Error('This browser cannot capture local video audio. Use the latest Microsoft Edge or Chrome.');
-  stream=capture.call(player);const audioTracks=stream.getAudioTracks();if(!audioTracks.length)throw new Error('No audio track was detected in this video.');
-  const audioOnly=new MediaStream(audioTracks);const mime=['audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('Browser audio recording is not supported.');
-  recorder=new MediaRecorder(audioOnly,{mimeType:mime});const parts=[];const recorded=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)};recorder.onerror=e=>reject(e.error||new Error('Audio capture failed'));recorder.onstop=()=>resolve(new Blob(parts,{type:mime}))});
-  player.pause();player.currentTime=0;player.muted=false;player.volume=1;await seek(player,0);recorder.start(1000);status.textContent='Capturing the video dialogue locally… Keep this tab open until playback finishes.';
-  const ended=new Promise((resolve,reject)=>{const finish=()=>resolve();const fail=()=>reject(new Error('Video playback failed during audio capture.'));player.addEventListener('ended',finish,{once:true});player.addEventListener('error',fail,{once:true});playTimer=setInterval(()=>{const pct=Math.min(99,player.currentTime/player.duration*100);progress.style.width=pct+'%';status.textContent='Capturing dialogue: '+Math.round(pct)+'% · '+fmt(player.currentTime)+' / '+fmt(player.duration)},700);player.play().catch(reject)});
-  await ended;clearInterval(playTimer);recorder.stop();const audioBlob=await recorded;player.pause();player.currentTime=oldTime;player.volume=oldVolume;player.muted=oldMuted;
-  status.textContent='Converting captured audio for local transcription…';
-  audioContext=new(window.AudioContext||window.webkitAudioContext)();const decoded=await audioContext.decodeAudioData(await audioBlob.arrayBuffer());const source=decoded.getChannelData(0);const targetRate=16000,targetLength=Math.floor(source.length*targetRate/decoded.sampleRate),resampled=new Float32Array(targetLength);const ratio=decoded.sampleRate/targetRate;for(let i=0;i<targetLength;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;resampled[i]=source[idx]*(1-frac)+(source[Math.min(idx+1,source.length-1)]||0)*frac}
+  status.textContent='Preparing direct browser audio capture…';
+  audioContext=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==='suspended')await audioContext.resume();
+  sourceNode=audioContext.createMediaElementSource(player);
+  processor=audioContext.createScriptProcessor(4096,2,1);
+  processor.onaudioprocess=e=>{
+   try{
+    const left=e.inputBuffer.getChannelData(0);
+    const right=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):left;
+    const mono=new Float32Array(left.length);
+    for(let i=0;i<left.length;i++)mono[i]=(left[i]+right[i])*0.5;
+    captured.push(mono);
+   }catch(err){captureError=err}
+  };
+  sourceNode.connect(processor);processor.connect(audioContext.destination);
+  player.pause();player.currentTime=0;player.muted=false;player.volume=1;await seek(player,0);
+  captured=[];status.textContent='Capturing dialogue directly from the browser… Keep this tab open until playback finishes.';
+  const ended=new Promise((resolve,reject)=>{
+   player.addEventListener('ended',()=>resolve(),{once:true});
+   player.addEventListener('error',()=>reject(new Error('Video playback failed during audio capture.')),{once:true});
+   playTimer=setInterval(()=>{const pct=Math.min(99,player.currentTime/player.duration*100);progress.style.width=pct+'%';status.textContent='Capturing dialogue: '+Math.round(pct)+'% · '+fmt(player.currentTime)+' / '+fmt(player.duration)},700);
+   player.play().catch(reject);
+  });
+  await ended;clearInterval(playTimer);playTimer=null;player.pause();
+  if(captureError)throw captureError;
+  if(!captured.length)throw new Error('The browser captured no audio samples. Check that the selected video has an audio track.');
+  const total=captured.reduce((n,a)=>n+a.length,0),nativeSamples=new Float32Array(total);let offset=0;
+  for(const part of captured){nativeSamples.set(part,offset);offset+=part.length}
+  const targetRate=16000,ratio=audioContext.sampleRate/targetRate,targetLength=Math.floor(nativeSamples.length/ratio),resampled=new Float32Array(targetLength);
+  for(let i=0;i<targetLength;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;resampled[i]=nativeSamples[idx]*(1-frac)+(nativeSamples[Math.min(idx+1,nativeSamples.length-1)]||0)*frac}
+  if(!resampled.length)throw new Error('Captured audio was too short to transcribe.');
   status.textContent='Transcribing locally with Whisper… This can take a while on CPU.';
   const result=await localWhisperPipeline({raw:resampled,sampling_rate:targetRate},{chunk_length_s:30,stride_length_s:5,return_timestamps:true,language:'telugu',task:'transcribe'});
   const textOut=result.text||'',chunks=result.chunks||[];if(!textOut.trim())throw new Error('No speech was transcribed. Check that the video has clear audio.');
