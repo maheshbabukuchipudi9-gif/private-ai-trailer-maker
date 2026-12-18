@@ -165,11 +165,38 @@ $('analyseMemeDialogue').addEventListener('click',async()=>{
   const targetRate=16000,ratio=audioContext.sampleRate/targetRate,targetLength=Math.floor(nativeSamples.length/ratio),resampled=new Float32Array(targetLength);
   for(let i=0;i<targetLength;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;resampled[i]=nativeSamples[idx]*(1-frac)+(nativeSamples[Math.min(idx+1,nativeSamples.length-1)]||0)*frac}
   if(!resampled.length)throw new Error('Captured audio was too short to transcribe.');
-  status.textContent='Transcribing locally with Whisper… This can take a while on CPU.';
-  const result=await localWhisperPipeline(resampled,{chunk_length_s:30,stride_length_s:5,return_timestamps:true,sampling_rate:targetRate,language:'telugu',task:'transcribe'});
-  const textOut=result.text||'',chunks=result.chunks||[];if(!textOut.trim())throw new Error('No speech was transcribed. Check that the video has clear audio.');
-  const transcriptCard=document.createElement('div');transcriptCard.className='setting';const title=document.createElement('b');title.textContent='Detected Telugu transcript';transcriptCard.appendChild(title);const body=document.createElement('p');body.textContent=textOut;transcriptCard.appendChild(body);$('memeTranscript').appendChild(transcriptCard);
-  buildMemeSuggestions(chunks.length?chunks:[{text:textOut,timestamp:[0,player.duration]}]);progress.style.width='100%';status.textContent='Local transcription complete. Review the suggestions; matches are heuristic and may need correction.';
+  status.textContent='Transcribing in short sections locally… This can take a while on CPU.';
+  const chunks=[],transcriptParts=[],windowSeconds=20,stepSeconds=18,totalSeconds=resampled.length/targetRate;
+  const totalWindows=Math.ceil(Math.max(0,totalSeconds-windowSeconds)/stepSeconds)+1;
+  let lastText='';
+  for(let wi=0,startSec=0;startSec<totalSeconds;wi++,startSec+=stepSeconds){
+   const from=Math.floor(startSec*targetRate),to=Math.min(resampled.length,Math.floor((startSec+windowSeconds)*targetRate));
+   if(to-from<targetRate*1.5)continue;
+   const audioPart=resampled.subarray(from,to);
+   let energy=0;for(let k=0;k<audioPart.length;k+=8)energy+=audioPart[k]*audioPart[k];
+   const rms=Math.sqrt(energy/Math.max(1,Math.ceil(audioPart.length/8)));
+   if(rms<0.006){progress.style.width=Math.min(99,(wi+1)/totalWindows*100)+'%';continue}
+   const partResult=await localWhisperPipeline(audioPart,{sampling_rate:targetRate,language:'telugu',task:'transcribe'});
+   let spoken=(partResult.text||'').replace(/\s+/g,' ').trim();
+   if(spoken){
+    const normalized=spoken.toLowerCase().replace(/[\s.,!?।॥]+/g,'');
+    const previous=lastText.toLowerCase().replace(/[\s.,!?।॥]+/g,'');
+    const repeated=normalized.length>18&&(normalized===previous||previous.includes(normalized)||normalized.includes(previous));
+    const words=spoken.split(/\s+/);
+    const uniqueWords=new Set(words.map(x=>x.toLowerCase()));
+    const repetitive=words.length>16&&uniqueWords.size/words.length<0.28;
+    if(!repeated&&!repetitive){
+     const item={text:spoken,timestamp:[startSec,Math.min(totalSeconds,startSec+windowSeconds)]};
+     chunks.push(item);transcriptParts.push('['+fmt(startSec)+'] '+spoken);lastText=spoken;
+    }
+   }
+   progress.style.width=Math.min(99,(wi+1)/totalWindows*100)+'%';
+   status.textContent='Transcribing section '+(wi+1)+' of '+totalWindows+' · '+fmt(Math.min(totalSeconds,startSec+windowSeconds))+' / '+fmt(totalSeconds);
+  }
+  const textOut=transcriptParts.join('\n');
+  if(!textOut.trim())throw new Error('No clear Telugu speech was detected. Try a shorter clip with louder, clearer dialogue.');
+  const transcriptCard=document.createElement('div');transcriptCard.className='setting';const title=document.createElement('b');title.textContent='Detected Telugu transcript · time-coded sections';transcriptCard.appendChild(title);const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.textContent=textOut;transcriptCard.appendChild(body);$('memeTranscript').appendChild(transcriptCard);
+  buildMemeSuggestions(chunks);progress.style.width='100%';status.textContent='Local transcription complete. Review the suggestions; matches are heuristic and may need correction.';
  }catch(e){if(playTimer)clearInterval(playTimer);try{if(recorder&&recorder.state!=='inactive')recorder.stop()}catch(x){}player.pause();player.volume=oldVolume;player.muted=oldMuted;if(Number.isFinite(oldTime))try{await seek(player,oldTime)}catch(x){}status.textContent='Dialogue analysis could not finish: '+e.message;const p=document.createElement('p');p.className='muted';p.textContent='No video was uploaded. Try a shorter H.264 MP4 with clear Telugu speech.';$('memeTranscript').appendChild(p)}
  finally{if(audioContext)try{await audioContext.close()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());if(!wasPaused)player.play().catch(()=>{});btn.disabled=false}
 });
