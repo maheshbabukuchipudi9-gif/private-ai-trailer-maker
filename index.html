@@ -166,7 +166,7 @@ $('analyseMemeDialogue').addEventListener('click',async()=>{
   for(let i=0;i<targetLength;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;resampled[i]=nativeSamples[idx]*(1-frac)+(nativeSamples[Math.min(idx+1,nativeSamples.length-1)]||0)*frac}
   if(!resampled.length)throw new Error('Captured audio was too short to transcribe.');
   status.textContent='Transcribing locally with Whisper… This can take a while on CPU.';
-  const result=await localWhisperPipeline({raw:resampled,sampling_rate:targetRate},{chunk_length_s:30,stride_length_s:5,return_timestamps:true,language:'telugu',task:'transcribe'});
+  const result=await localWhisperPipeline(resampled,{chunk_length_s:30,stride_length_s:5,return_timestamps:true,sampling_rate:targetRate,language:'telugu',task:'transcribe'});
   const textOut=result.text||'',chunks=result.chunks||[];if(!textOut.trim())throw new Error('No speech was transcribed. Check that the video has clear audio.');
   const transcriptCard=document.createElement('div');transcriptCard.className='setting';const title=document.createElement('b');title.textContent='Detected Telugu transcript';transcriptCard.appendChild(title);const body=document.createElement('p');body.textContent=textOut;transcriptCard.appendChild(body);$('memeTranscript').appendChild(transcriptCard);
   buildMemeSuggestions(chunks.length?chunks:[{text:textOut,timestamp:[0,player.duration]}]);progress.style.width='100%';status.textContent='Local transcription complete. Review the suggestions; matches are heuristic and may need correction.';
