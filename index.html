@@ -194,7 +194,13 @@ $('analyseMemeDialogue').addEventListener('click',async()=>{
    status.textContent='Transcribing section '+(wi+1)+' of '+totalWindows+' · '+fmt(Math.min(totalSeconds,startSec+windowSeconds))+' / '+fmt(totalSeconds);
   }
   const textOut=transcriptParts.join('\n');
-  if(!textOut.trim())throw new Error('No clear Telugu speech was detected. Try a shorter clip with louder, clearer dialogue.');
+  const musicOnly=chunks.length>0&&chunks.every(c=>{const t=(c.text||'').toLowerCase().replace(/[()[\].!…\s]/g,'');return ['music','instrumental','backgroundmusic','applause','silence','noise'].includes(t)});
+  if(!textOut.trim()||musicOnly){
+   const message=musicOnly?'The audio was detected as music/background sound, but no Telugu dialogue was recognised. Try a section where a person is speaking clearly.':'No clear Telugu speech was detected. Try a shorter clip with louder, clearer dialogue.';
+   status.textContent=message;
+   const p=document.createElement('p');p.className='muted';p.textContent=message+' The video was processed locally; no meme suggestions were generated because there is no reliable transcript to match.';
+   $('memeTranscript').appendChild(p);progress.style.width='100%';return;
+  }
   const transcriptCard=document.createElement('div');transcriptCard.className='setting';const title=document.createElement('b');title.textContent='Detected Telugu transcript · time-coded sections';transcriptCard.appendChild(title);const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.textContent=textOut;transcriptCard.appendChild(body);$('memeTranscript').appendChild(transcriptCard);
   buildMemeSuggestions(chunks);progress.style.width='100%';status.textContent='Local transcription complete. Review the suggestions; matches are heuristic and may need correction.';
  }catch(e){if(playTimer)clearInterval(playTimer);try{if(recorder&&recorder.state!=='inactive')recorder.stop()}catch(x){}player.pause();player.volume=oldVolume;player.muted=oldMuted;if(Number.isFinite(oldTime))try{await seek(player,oldTime)}catch(x){}status.textContent='Dialogue analysis could not finish: '+e.message;const p=document.createElement('p');p.className='muted';p.textContent='No video was uploaded. Try a shorter H.264 MP4 with clear Telugu speech.';$('memeTranscript').appendChild(p)}
